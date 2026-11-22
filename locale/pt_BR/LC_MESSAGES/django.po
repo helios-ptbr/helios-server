@@ -20,7 +20,7 @@ msgstr "Nome curto"
 
 #: helios/forms.py:14
 msgid "no spaces, will be part of the URL for your election, e.g. my-club-2010"
-msgstr "sem espaços; fará parte da URL da sua eleição, por exemplo clube-2026"
+msgstr "sem espaços; fará parte da URL da sua eleição, por exemplo clube-leitura"
 
 #: helios/forms.py:15 helios/templates/election_bboard.html:41
 #: helios/templates/voters_list.html:144 helios/templates/voters_manage.html:28
@@ -30,7 +30,7 @@ msgstr "Nome"
 
 #: helios/forms.py:15
 msgid "the pretty name for your election, e.g. My Club 2010 Election"
-msgstr "o nome de exibição da sua eleição, por exemplo Eleição do Clube 2026"
+msgstr "o nome de exibição da sua eleição, por exemplo Eleição do Clube de Leitura"
 
 #: helios/forms.py:16
 msgid "Description"

@@ -31,7 +31,7 @@ Clique em **criar eleição** e preencha o formulário.
 
 | Campo | Para que serve |
 |---|---|
-| **Nome curto** | Uma palavra, sem espaços. Vira parte do endereço, por exemplo `/helios/e/clube-leitura-2026`. Não muda depois |
+| **Nome curto** | Uma palavra, sem espaços. Vira parte do endereço, por exemplo `/helios/e/clube-leitura`. Não muda depois |
 | **Nome** | O título que os eleitores veem |
 | **Descrição** | O que os eleitores vão ler antes de votar |
 | **Tipo** | **Eleição** ou **Consulta** |

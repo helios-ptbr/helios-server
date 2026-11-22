@@ -33,7 +33,7 @@ Se qualquer etapa falhar, a tela mostra **PROBLEMA** ou **ERRO** na linha em que
 
 ![O fim do verificador: resultado final](imagens/verificador-eleicao.png)
 
-*Na imagem: (1) Contagens e fatores de decifragem de cada apurador. (2) Resultado final.*
+*Na imagem: (1) Apuradores e chave pública da eleição. (2) Resultado final.*
 
 ## O que olhar além do verificador
 

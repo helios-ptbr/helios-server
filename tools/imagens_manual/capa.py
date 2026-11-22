@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Monta a imagem de capa do README (docs/images/capa.png).
 
-Usa a logo do Helios (server_ui/media/logo.png) e duas capturas brutas, sem marcas:
-a cabine (booth-question.png) e o resultado público (results-public.png).
+Usa a logo do Helios (server_ui/media/logo.png) e duas capturas sem marcas e com margem larga, que o
+`anotar.py --conjunto capa` grava em docs/images/capa/: a cabine (cabine.png) e o resultado público (resultado.png).
 
 Uso, da raiz do repositório:
-    python3 tools/imagens_manual/capa.py PASTA_DAS_CAPTURAS_BRUTAS
+    python3 tools/imagens_manual/anotar.py PASTA_DAS_BRUTAS --conjunto capa
+    python3 tools/imagens_manual/capa.py
 Precisa do Pillow (`pip install pillow`).
 """
 import os
@@ -24,10 +25,10 @@ TEXTO = (36, 41, 47)
 CINZA = (87, 96, 106)
 AZUL = (31, 136, 61)
 LARGURA_CARTAO = 660
-# captura bruta, região (x0, y0, x1, y1) em pixels da captura e legenda de cada cartão
+# imagem de docs/images/capa/ e legenda de cada cartão
 CARTOES = [
-    ('booth-question.png', (49, 20, 1051, 500), '1. Escolha na cabine de votação'),
-    ('results-public.png', (60, 262, 1040, 742), '2. Qualquer pessoa confere o resultado'),
+    ('cabine.png', '1. Escolha na cabine de votação'),
+    ('resultado.png', '2. Qualquer pessoa confere o resultado'),
 ]
 
 
@@ -39,20 +40,18 @@ def fonte(tam, negrito=False):
     return ImageFont.load_default()
 
 
-def cartao(bruta, regiao):
-    """Recorte limpo da captura (sem marcas), reduzido para LARGURA_CARTAO de largura."""
-    img = Image.open(bruta).convert('RGB').crop(regiao)
+def cartao(arquivo):
+    """Captura limpa (sem marcas, com margem), reduzida para LARGURA_CARTAO de largura."""
+    img = Image.open(arquivo).convert('RGB')
     altura = round(img.size[1] * LARGURA_CARTAO / img.size[0])
     return img.resize((LARGURA_CARTAO, altura), Image.LANCZOS)
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    entrada = sys.argv[1]
+    pasta = os.path.join(RAIZ, 'docs', 'images', 'capa')
     logo = Image.open(os.path.join(RAIZ, 'server_ui', 'media', 'logo.png')).convert('RGBA')
     logo = logo.resize((round(logo.size[0] * 130 / logo.size[1]), 130), Image.LANCZOS)
-    cartoes = [(cartao(os.path.join(entrada, n), r), t) for n, r, t in CARTOES]
+    cartoes = [(cartao(os.path.join(pasta, n)), t) for n, t in CARTOES]
     alt_cartao = max(c[0].size[1] for c in cartoes)
     altura = 40 + 130 + 24 + 40 + 36 + alt_cartao + 70 + 20
     capa = Image.new('RGB', (LARGURA, altura), FUNDO)

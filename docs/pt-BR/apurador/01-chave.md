@@ -10,7 +10,7 @@ Leia antes: o Helios **não tem quórum**. Veja [o que acontece se a chave se pe
 
 O gestor da eleição envia a você um e-mail. O assunto é **a sua página de apurador de _nome da eleição_**. O texto diz que você é apurador da eleição e traz um link, o seu painel.
 
-![E-mail do apurador, no Mailpit](imagens/email-apurador.png)
+![E-mail do apurador](imagens/email-apurador.png)
 
 *Na imagem: (1) Assunto. (2) Link do painel do apurador.*
 
@@ -25,6 +25,10 @@ O gestor da eleição envia a você um e-mail. O assunto é **a sua página de a
 5. **Copie esse texto e guarde em lugar seguro.** Você também pode baixá-lo em um arquivo.
 6. A tela mostra a **impressão digital** da sua chave pública. Anote-a. A chave pública não precisa ser guardada, porque a impressão digital basta para conferir.
 7. Envie a chave pública. Isso é só um botão, e o servidor guarda a chave pública. Ela é a parte que todos podem ver.
+
+Quando você envia a chave pública, o gestor recebe este aviso por e-mail:
+
+![E-mail de envio da chave pública, que o gestor recebe](../gestor/imagens/email-chave-publica.png)
 
 ![A chave secreta aparece uma vez](imagens/chave-secreta.png)
 

@@ -52,11 +52,15 @@ Se a eleição pede conta externa, entre com ela e clique em **DEPOSITAR esta c�
 
 ## 4. Pronto
 
-Você vê **Voto depositado com sucesso!** e o seu código de rastreamento. O Helios também envia o código por e-mail.
+Você vê **Voto depositado com sucesso!** e o seu código de rastreamento.
 
 ![Cédula depositada](imagens/voto-depositado.png)
 
 *Na imagem: (1) Código de rastreamento da sua cédula. (2) **lista de eleitores**.*
+
+O Helios também envia o código por e-mail:
+
+![E-mail de voto registrado, com remetente, destinatário e assunto](imagens/email-voto-registrado.png)
 
 **Guarde o código de rastreamento.** Ele serve para [conferir a sua cédula](04-conferir.md).
 

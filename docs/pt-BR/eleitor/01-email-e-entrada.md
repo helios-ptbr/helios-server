@@ -12,7 +12,7 @@ Olá, João da Silva,
 A votação está aberta até sexta-feira, às 17h.
 
 Endereço da eleição (clique para começar a votar):
-https://votacao.exemplo.org/helios/e/clube-leitura-2026/vote
+https://votacao.exemplo.br/helios/e/clube-leitura/vote
 
 ID do eleitor: joao
 Sua senha: usyWtLo2yW
@@ -20,7 +20,7 @@ Sua senha: usyWtLo2yW
 Confira a impressão digital da eleição, que aparece no rodapé da tela de votação: tJYAwXQ3Y5C4I...
 ```
 
-![E-mail da eleição, aberto no Mailpit](imagens/email-eleitor.png)
+![E-mail com o convite e a senha, com remetente, destinatário e assunto](imagens/email-eleitor.png)
 
 *Na imagem: (1) Endereço da eleição. (2) **ID do eleitor** e **Senha**. (3) Impressão digital da eleição.*
 

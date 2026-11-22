@@ -10,7 +10,7 @@
 Este guia percorre uma eleição inteira: criar a eleição, incluir eleitores, abri-la, votar e publicar o resultado. A última parte é um guia para
 quem vota.
 
-As imagens vêm de uma eleição de exemplo, a "Eleição do Clube de Leitura 2026",
+As imagens vêm de uma eleição de exemplo, a "Eleição do Clube de Leitura",
 e mostram a interface em português. Ela foi criada por Francisca, com Luiz como
 outro administrador, tem quatro eleitores (João da Silva, José dos Santos, Ana
 Maria Souza e Maria José Pereira) e quatro apuradores: Paulo, Gabriel, Juliana e
@@ -34,7 +34,7 @@ Entre no seu servidor Helios. Depois do login, a página inicial mostra
 Clique em **criar eleição** e preencha o formulário:
 
 - **Nome curto:** uma palavra, sem espaços. Ele passa a fazer parte do endereço
-  da eleição, por exemplo `/helios/e/clube-leitura-2026`.
+  da eleição, por exemplo `/helios/e/clube-leitura`.
 - **Nome** e **Descrição:** o que os eleitores vão ver.
 - **Tipo:** Eleição ou Consulta.
 - **Usar apelidos de eleitores:** mostra as pessoas como "V12" e
@@ -90,10 +90,10 @@ e envie um arquivo CSV, com uma pessoa por linha. A maioria das eleições usa
 senhas do Helios:
 
 ```
-password,joao,joao@exemplo.org,João da Silva
-password,jose,jose@exemplo.org,José dos Santos
-password,ana,ana@exemplo.org,Ana Maria Souza
-password,maria,maria@exemplo.org,Maria José Pereira
+password,joao,joao@exemplo.br,João da Silva
+password,jose,jose@exemplo.br,José dos Santos
+password,ana,ana@exemplo.br,Ana Maria Souza
+password,maria,maria@exemplo.br,Maria José Pereira
 ```
 
 Os campos são: `password`, um ID do eleitor que você escolhe, o e-mail da pessoa e o
@@ -239,7 +239,7 @@ Olá, João da Silva,
 A votação está aberta até sexta-feira, às 17h.
 
 Endereço da eleição (clique para começar a votar):
-https://votacao.exemplo.org/helios/e/clube-leitura-2026/vote
+https://votacao.exemplo.br/helios/e/clube-leitura/vote
 
 ID do eleitor: joao
 Sua senha: usyWtLo2yW

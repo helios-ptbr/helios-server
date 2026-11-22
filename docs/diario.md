@@ -374,3 +374,13 @@ Decisão final: a correção foi enviada ao Ben como [PR #568](https://github.co
 - **Tamanho:** `docs/pt-BR` foi de 3,0 MB para 4,2 MB, e `docs/images/manual/pt-BR` de 1,7 MB para 2,0 MB (as marcas aumentam o PNG; a maior parte da área em branco saiu).
 - **Achados nas capturas (não corrigidos):** as de `docs/pt-BR/apurador/` e a `cedulas-auditadas`, `cedula-auditada`, `cabine-anular` e `decifragem` mostram a eleição "Eleição de Demonstração do Clube" e o apurador "Paulo", e não a "Eleição do Clube de Leitura 2026" das outras. As duas capturas do Mailpit (`email-apurador`, `email-eleitor`) têm a interface do Mailpit em inglês (Back, Mark unread, Delete, Download).
 
+
+## 26. Recaptura das imagens dos manuais (2026-11-21)
+
+- **O que mudou:** as imagens foram refeitas numa instância nova (banco vazio) com a eleição "Eleição do Clube de Leitura" (`clube-leitura`, sem ano) em `votacao.exemplo.br`, e-mails `@exemplo.br`, capturas em 2x. Os achados da seção 25 sobre a eleição "Demonstração" ficam resolvidos.
+- **Nada sai do computador:** `tools/imagens_manual/proxy_exemplo.py` aceita só `*.exemplo.br` e leva tudo à instância local. O `h.py` abre cada aba em contexto isolado com esse proxy e, antes de qualquer login, aborta se `votacao.exemplo.br` não chegar à instância ou se `exemplo.br` e `example.com` não forem recusados.
+- **Marcas medidas, não fixas:** `marcas.py` lista os elementos de cada captura; o `h.foto` mede as caixas na página e grava `caixas.json`; o `anotar.py` as usa (fator 2) e desenha as marcas depois de reduzir a imagem.
+- **Três conjuntos:** manuais (1013 px, mesmos caminhos), PDF (2x, com marcas, com `lista.md` por papel) e capa (`docs/images/capa/`, sem marcas, margem larga).
+- **E-mails:** a tela do Mailpit foi trocada por cartões em português (De, Para, Cc e Responder para quando houver, Assunto e texto), montados da API do Mailpit. Entraram 7 e-mails novos nos manuais.
+- **Exemplos com ano na tela de nova eleição:** os textos de ajuda `clube-2026` e `Eleição do Clube 2026` vinham da tradução do fork (`locale/pt_BR/LC_MESSAGES/django.po`), não do código do Ben. Foram trocados por `clube-leitura` e `Eleição do Clube de Leitura`, e a captura `new-election` foi refeita depois de recompilar as mensagens.
+- **Correção da revisão:** marcas que tapavam texto ou cobriam só parte do elemento foram refeitas; o `anotar.py` agora falha quando faltam marcas, quando duas marcas têm a mesma caixa ou quando a numeração não é 1..n; os caminhos desta máquina saíram dos scripts (`OUT_DIR`, `PDF_SAIDA`, `INSTANCIA_DIR`).

@@ -40,6 +40,10 @@ Quando a administração libera o resultado:
 1. A página da eleição mostra o resultado.
 2. Você pode pedir ao [fiscal](../fiscal/README.md) ou conferir por conta própria, no verificador da eleição inteira, que a soma está certa.
 
+Se a administração avisar os eleitores, você recebe um e-mail como este:
+
+![E-mail de resultado liberado, com remetente, destinatário e assunto](imagens/email-resultado-liberado.png)
+
 ## Dúvidas comuns
 
 **O meu código não aparece.** Pode levar alguns minutos. Se a eleição usa uma fila de verificação, espere e atualize a página.

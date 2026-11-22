@@ -24,9 +24,17 @@ Isso **encerra a votação**: ninguém mais deposita cédula, e a lista de eleit
 
 O cálculo roda em segundo plano. Em eleições grandes, espere. Nos nossos testes, 50.000 eleitores levaram cerca de 80 s.
 
+Quando o cálculo termina, o Helios avisa você por e-mail:
+
+![E-mail de apuração cifrada calculada](imagens/email-apuracao-calculada.png)
+
 ## 2. Esperar os apuradores
 
 Se o Helios é o único apurador, ele decifra sozinho, e você pode pular para o passo 3.
+
+Quando o Helios decifra a parte dele, você recebe este aviso:
+
+![E-mail de decifragem do Helios](imagens/email-decifragem-helios.png)
 
 Se há outros apuradores:
 1. Avise-os de que a apuração cifrada está pronta. Eles já têm o e-mail com o link.
@@ -34,6 +42,10 @@ Se há outros apuradores:
 3. A página **apuradores** da eleição mostra quem já enviou e quem ainda **aguarda**.
 
 Acompanhe e cobre quem falta. A eleição fica parada até todos enviarem.
+
+Cada decifragem parcial enviada gera um aviso por e-mail para você:
+
+![E-mail de decifragem parcial de um apurador](imagens/email-decifragem-parcial.png)
 
 ## 3. Combinar as decifragens
 

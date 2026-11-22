@@ -1,22 +1,22 @@
 """Exemplo do tutorial (parte 1): clube de leitura, nomes brasileiros."""
 from h import *
 
-SHORT = 'clube-leitura-2026'
-TITULO = 'Eleição do Clube de Leitura 2026'
-CSV = ("password,joao,joao@exemplo.org,João da Silva\npassword,jose,jose@exemplo.org,José dos Santos\n"
-       "password,ana,ana@exemplo.org,Ana Maria Souza\npassword,maria,maria@exemplo.org,Maria José Pereira\n")
-CUR = [('Paulo', 'paulo@exemplo.org'), ('Gabriel', 'gabriel@exemplo.org'), ('Juliana', 'juliana@exemplo.org'), ('Antônia', 'antonia@exemplo.org')]
+SHORT = 'clube-leitura'
+TITULO = 'Eleição do Clube de Leitura'
+CSV = ("password,joao,joao@exemplo.br,João da Silva\npassword,jose,jose@exemplo.br,José dos Santos\n"
+       "password,ana,ana@exemplo.br,Ana Maria Souza\npassword,maria,maria@exemplo.br,Maria José Pereira\n")
+CUR = [('Paulo', 'paulo@exemplo.br'), ('Gabriel', 'gabriel@exemplo.br'), ('Juliana', 'juliana@exemplo.br'), ('Antônia', 'antonia@exemplo.br')]
 
-a = alice('francisca-inicio@exemplo.org')
+a = alice('francisca-inicio@exemplo.br')
 a.ir(B + '/', 1)
 foto(a, 'admin-home', 1100, 800)
 a.fechar()
 
-a = alice('francisca@exemplo.org')
+a = alice('francisca@exemplo.br')
 a.ir(B + '/helios/elections/new', 1)
 preencher(a, {'short_name': SHORT, 'name': TITULO,
               'description': 'Escolher as leituras do semestre e a compra de livros do clube.',
-              'help_email': 'ajuda@exemplo.org'})
+              'help_email': 'ajuda@exemplo.br'})
 foto(a, 'new-election', cheia=True)
 a.clique('Próximo')
 a.esperar_carregar()
@@ -52,6 +52,8 @@ a.esperar_carregar()
 time.sleep(8)
 a.ir(f'{B}/helios/elections/{u}/voters/list', 1)
 p('lista:', re.search(r'processamento concluído[^.]*', a.vis(0, 1500)))
+# o manual não cita "Envios em lote anteriores" (e a linha traz a data da captura): some só na imagem
+p('linha escondida:', a.js("""(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(t.textContent.includes('Envios em lote anteriores')){let n=t.nextSibling;while(n&&n.nodeType!==1)n=n.nextSibling;t.textContent='';if(n&&n.tagName=='UL')n.style.display='none';return true}}return false})()"""))
 foto(a, 'voters-list', cheia=True)
 
 # apuradores: o Helios mais quatro pessoas
@@ -69,7 +71,7 @@ json.dump({'tus': tus}, open('trustees.json', 'w'))
 # outro administrador
 a.ir(f'{B}/helios/elections/{u}/admins/', 1)
 foto(a, 'admins-antes')
-r = post(a, f'/helios/elections/{u}/admins/add', f'/helios/elections/{u}/admins/add', {'email': 'luiz@exemplo.org'})
+r = post(a, f'/helios/elections/{u}/admins/add', f'/helios/elections/{u}/admins/add', {'email': 'luiz@exemplo.br'})
 p('admin Luiz', r[0], re.sub(r'<[^>]+>', ' ', r[2])[:0])
 a.ir(f'{B}/helios/elections/{u}/admins/', 1)
 p('admins:', a.vis(0, 500))

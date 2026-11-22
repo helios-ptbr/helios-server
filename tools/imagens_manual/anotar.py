@@ -1,37 +1,33 @@
 #!/usr/bin/env python3
-"""Recorta e marca as capturas de tela dos manuais.
+"""Recorta e marca as capturas de tela dos manuais, em três conjuntos.
 
-Entrada: as capturas brutas (as que os `passo*.py` geram), por nome de arquivo.
-Saída: as imagens finais de `docs/images/manual/pt-BR/` e de `docs/pt-BR/<papel>/imagens/`.
+Entrada: as capturas brutas (2x) e o `caixas.json` que os `passo*.py` gravam (as caixas medidas na própria página,
+em pixels CSS). Nada de coordenadas fixas aqui.
 
-O que faz com cada captura:
-  1. tira a barra de menu do alto e a barra "sessão iniciada" de baixo;
-  2. corta o branco que sobra, com margem de 14 px, e põe uma borda cinza;
-  3. deixa todas com a mesma largura (1013 px);
-  4. desenha um círculo numerado e um contorno vermelho em cada elemento de MARCAS.
+Conjuntos (`--conjunto`):
+  manuais  as imagens de `docs/images/manual/pt-BR/` e de `docs/pt-BR/<papel>/imagens/`: 1013 px de largura, círculos
+           numerados e contorno vermelho desenhados depois da redução (não borram);
+  pdf      as mesmas capturas em 2x (2026 px), com marcas, em `PDF_SAIDA/<papel>/`, com um `lista.md` que liga cada
+           imagem ao manual e à legenda;
+  capa     capturas sem marcas e com margem larga em `docs/images/capa/` (o `capa.py` monta a capa com elas).
 
-As caixas de MARCAS estão em pixels da captura bruta: (x0, y0, x1, y1, número) e, se quiser, uma letra
-que diz onde fica o círculo do número: 'e' (à esquerda, o padrão), 'a' (acima), 'b' (abaixo) ou 'd' (à direita).
-Se uma tela mudar, rode os `passo*.py`, ajuste as caixas aqui e rode este script.
+O que faz com cada captura: tira a barra de menu do alto e a barra "sessão iniciada" de baixo, corta o branco que
+sobra (margem de 14 px), põe uma borda cinza e desenha as marcas.
 
 Uso, da raiz do repositório:
-    python3 tools/imagens_manual/anotar.py PASTA_DAS_CAPTURAS_BRUTAS
-    python3 tools/imagens_manual/anotar.py PASTA_DAS_CAPTURAS_BRUTAS --so freeze.png
-    python3 tools/imagens_manual/anotar.py PASTA_DAS_CAPTURAS_BRUTAS --legendas   # e as legendas dos manuais
+    python3 tools/imagens_manual/anotar.py PASTA_DAS_BRUTAS --legendas
+    python3 tools/imagens_manual/anotar.py PASTA_DAS_BRUTAS --conjunto pdf --so freeze.png
 Precisa do Pillow (`pip install pillow`).
 """
 import argparse
+import json
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-LARGURA_UTIL = 985   # largura do recorte, em pixels
-MARGEM = 14          # margem em volta do recorte
-RAIO = 13           # raio do círculo numerado
-VERMELHO = (214, 40, 40)
-CINZA = (170, 170, 170)
+PDF_SAIDA = os.environ.get('PDF_SAIDA') or os.path.join(RAIZ, 'tools', 'imagens_manual', 'saida', 'pdf')  # fora do git (veja .gitignore)
 
 # captura bruta -> arquivos finais (relativos a docs/)
 DESTINOS = {
@@ -65,52 +61,16 @@ DESTINOS = {
     'cedula-auditada.png': ['pt-BR/eleitor/imagens/cedula-auditada.png'],
     'cedulas-auditadas.png': ['pt-BR/eleitor/imagens/cedulas-auditadas.png', 'pt-BR/fiscal/imagens/cedulas-auditadas.png'],
     'email-eleitor.png': ['pt-BR/eleitor/imagens/email-eleitor.png'],
+    'email-voto-registrado.png': ['pt-BR/eleitor/imagens/email-voto-registrado.png'],
+    'email-resultado-liberado.png': ['pt-BR/eleitor/imagens/email-resultado-liberado.png'],
+    'email-chave-publica.png': ['pt-BR/gestor/imagens/email-chave-publica.png'],
+    'email-eleitores-processados.png': ['pt-BR/gestor/imagens/email-eleitores-processados.png'],
+    'email-apuracao-calculada.png': ['pt-BR/gestor/imagens/email-apuracao-calculada.png'],
+    'email-decifragem-helios.png': ['pt-BR/gestor/imagens/email-decifragem-helios.png'],
+    'email-decifragem-parcial.png': ['pt-BR/gestor/imagens/email-decifragem-parcial.png'],
     'verificador-cedula.png': ['pt-BR/fiscal/imagens/verificador-cedula.png'],
     'verificador-eleicao-inicio.png': ['pt-BR/fiscal/imagens/verificador-eleicao-inicio.png'],
     'verificador-eleicao.png': ['pt-BR/fiscal/imagens/verificador-eleicao.png'],
-}
-
-# captura bruta -> lista de (x0, y0, x1, y1, número), em pixels da captura bruta
-MARCAS = {
-    'admin-home.png': [(807, 267, 912, 297, 1)],
-    'new-election.png': [(242, 152, 1011, 180, 1), (242, 738, 1011, 767, 2), (242, 812, 1011, 841, 3),
-                         (74, 904, 209, 947, 4)],
-    'question-form.png': [(73, 228, 1013, 260, 1), (175, 274, 267, 293, 2, 'b'), (73, 360, 1013, 642, 3),
-                          (74, 658, 323, 700, 4), (695, 274, 742, 293, 5, 'b'), (74, 723, 274, 765, 6)],
-    'questions.png': [(73, 124, 186, 153, 1), (73, 309, 100, 334, 2), (73, 437, 1013, 1033, 3)],
-    'voters-empty.png': [(65, 204, 390, 248, 1), (66, 426, 292, 468, 2)],
-    'voters-confirm.png': [(65, 240, 538, 418, 1), (273, 440, 450, 482, 2, 'd')],
-    'voters-list.png': [(74, 426, 299, 468, 1), (74, 571, 326, 614, 2), (82, 749, 162, 883, 3)],
-    'email-voters.png': [(73, 196, 687, 218, 1), (83, 287, 1003, 691, 2), (342, 831, 1011, 889, 3),
-                         (342, 918, 642, 937, 4), (74, 985, 170, 1028, 5)],
-    'trustees.png': [(73, 318, 251, 338, 1), (459, 364, 580, 383, 2, 'd'), (327, 398, 832, 421, 3, 'd')],
-    'admins.png': [(65, 170, 350, 191, 1), (287, 375, 346, 393, 2, 'd')],
-    'freeze.png': [(74, 261, 243, 303, 1), (250, 261, 451, 303, 2, 'b')],
-    'election-open.png': [(135, 299, 935, 328, 1), (65, 367, 440, 392, 2)],
-    'compute-tally.png': [(74, 288, 333, 330, 1), (340, 288, 445, 330, 2, 'b')],
-    'results-admin.png': [(73, 367, 364, 392, 1), (73, 504, 1013, 905, 2)],
-    'release.png': [(65, 244, 528, 262, 1), (66, 293, 259, 335, 2)],
-    'results-public.png': [(73, 272, 294, 311, 1), (73, 339, 1013, 696, 2), (73, 711, 1013, 739, 3)],
-    'tracking-center.png': [(65, 293, 221, 313, 1), (73, 361, 1013, 518, 2)],
-    'cast-login.png': [(73, 218, 479, 252, 1), (84, 303, 562, 413, 2), (85, 435, 370, 477, 3),
-                       (84, 527, 471, 545, 4)],
-    'cast-done.png': [(65, 248, 633, 277, 1), (65, 330, 181, 348, 2, 'b')],
-    'booth-start.png': [(496, 357, 604, 399, 1)],
-    'booth-question.png': [(70, 287, 1030, 448, 1), (290, 457, 810, 500, 2), (75, 523, 207, 565, 3)],
-    'booth-review.png': [(70, 244, 1030, 413, 1), (70, 428, 887, 453, 2), (75, 473, 366, 515, 3),
-                         (70, 536, 432, 576, 4)],
-    'cabine-anular.png': [(75, 399, 366, 441, 1), (86, 634, 299, 676, 2)],
-    'cedula-auditada.png': [(70, 418, 734, 664, 1), (75, 799, 288, 841, 2), (316, 809, 653, 838, 3)],
-    'cedulas-auditadas.png': [(602, 417, 793, 437, 1, 'd'), (514, 513, 541, 531, 2, 'd')],
-    'apurador-painel.png': [(391, 222, 773, 243, 1, 'd'), (160, 250, 426, 268, 2, 'd'), (80, 321, 845, 340, 3)],
-    'chave-secreta.png': [(81, 396, 453, 460, 1), (80, 603, 1020, 799, 2)],
-    'decifragem.png': [(80, 198, 693, 268, 1), (80, 778, 1020, 1127, 2), (81, 1143, 462, 1185, 3)],
-    'email-apurador.png': [(129, 122, 573, 140, 1), (24, 388, 686, 404, 2, 'd')],
-    'email-eleitor.png': [(8, 368, 457, 383, 1, 'd'), (8, 430, 181, 465, 2, 'd'), (8, 510, 1037, 527, 3, 'd')],
-    'verificador-cedula.png': [(329, 201, 754, 231, 1, 'd'), (70, 282, 734, 454, 2), (70, 478, 161, 520, 3),
-                               (70, 736, 406, 753, 4)],
-    'verificador-eleicao-inicio.png': [(389, 92, 814, 122, 1), (536, 122, 666, 143, 2)],
-    'verificador-eleicao.png': [(131, 22, 591, 156, 1), (131, 843, 513, 929, 2)],
 }
 
 # captura bruta -> legenda que vai sob a imagem nos manuais (um item por marca, na mesma ordem)
@@ -147,9 +107,21 @@ LEGENDAS = {
     'email-eleitor.png': '(1) Endereço da eleição. (2) **ID do eleitor** e **Senha**. (3) Impressão digital da eleição.',
     'verificador-cedula.png': '(1) Endereço da eleição. (2) Cédula auditada. (3) **Verificar**. (4) Resultado da verificação.',
     'verificador-eleicao-inicio.png': '(1) Endereço da eleição. (2) **iniciar a verificação**.',
-    'verificador-eleicao.png': '(1) Contagens e fatores de decifragem de cada apurador. (2) Resultado final.',
+    'verificador-eleicao.png': '(1) Apuradores e chave pública da eleição. (2) Resultado final.',
 }
 PREFIXO_LEGENDA = '*Na imagem:'
+LARGURA_UTIL = 985   # largura do recorte nos manuais, em pixels
+MARGEM = 14          # margem em volta do recorte
+RAIO = 13            # raio do círculo numerado
+VERMELHO = (214, 40, 40)
+CINZA = (170, 170, 170)
+
+# capa: captura bruta -> (arquivo em docs/images/capa/, região em pixels CSS da captura). Sem marcas, com margem larga.
+CAPA = {
+    'booth-question.png': ('cabine.png', (45, 16, 1055, 650)),   # até a borda de baixo da cabine
+    'results-public.png': ('resultado.png', (60, 262, 1040, 742)),
+}
+MARGEM_CAPA = 56     # pixels CSS de branco em volta de cada captura da capa
 
 
 def _media(p):
@@ -174,12 +146,11 @@ def _limites_verticais(im):
     return topo, fim
 
 
-def _caixa_do_conteudo(im, topo, fim):
+def _caixa_do_conteudo(im, topo, fim, f):
     """Menor caixa (x0, y0, x1, y1) com algo que não é branco, dentro da faixa topo..fim.
 
-    Nas páginas com barra de menu, ignora os 20 px da direita: a barra de rolagem do navegador, que
-    aparece em algumas capturas, vai de cima a baixo e faria o recorte incluir todo o branco."""
-    direita = im.size[0] - 20 if topo > 0 else im.size[0]
+    Nas páginas com barra de menu, ignora os 20 px CSS da direita (barra de rolagem)."""
+    direita = im.size[0] - 20 * f if topo > 0 else im.size[0]
     faixa = im.crop((0, topo, direita, fim)).convert('L').point(lambda v: 0 if v > 244 else 255)
     caixa = faixa.getbbox()
     if not caixa:
@@ -195,65 +166,101 @@ def _fonte(tam):
     return ImageFont.load_default()
 
 
-def _lado(m):
-    return m[5] if len(m) > 5 else 'e'
+def carregar_caixas(entrada):
+    """Lê as caixas medidas pelo h.foto: nome.png -> (fator, [(x0, y0, x1, y1, número, lado), ...]) em px CSS."""
+    arq = os.path.join(entrada, 'caixas.json')
+    todas = json.load(open(arq)) if os.path.exists(arq) else {}
+    return {n: (v['fator'], [tuple(m) for m in v['marcas']]) for n, v in todas.items()}
 
 
-def processar(bruta, marcas):
+def processar(bruta, fator, marcas, k=1):
+    """Recorta a captura bruta (fator = deviceScaleFactor) e desenha as marcas.
+
+    k = 1: largura de LARGURA_UTIL px (manuais); k = 2: o dobro (PDF). A imagem é reduzida primeiro e as marcas
+    são desenhadas depois, no tamanho final, para não borrar."""
+    f = fator
     im = Image.open(bruta).convert('RGB')
     w, _ = im.size
     topo, fim = _limites_verticais(im)
-    cx0, cy0, cx1, cy1 = _caixa_do_conteudo(im, topo, fim)
-    for m in marcas:  # as marcas (e o círculo do número) também entram no recorte
-        lado = _lado(m)
-        cx0 = min(cx0, m[0] - (RAIO * 2 + 8 if lado == 'e' else 8))
-        cx1 = max(cx1, m[2] + (RAIO * 2 + 10 if lado == 'd' else 8))
-        cy0 = min(cy0, m[1] - (RAIO * 2 + 18 if lado == 'a' else 8))
-        cy1 = max(cy1, m[3] + (RAIO * 2 + 18 if lado == 'b' else 8))
-    y0 = max(topo, cy0 - MARGEM)
-    y1 = min(fim, cy1 + MARGEM)
-    if cx1 - cx0 <= LARGURA_UTIL:
-        x0 = max(0, min(w - LARGURA_UTIL, cx0))
-        x1 = x0 + LARGURA_UTIL
-        escala = 1.0
+    cx0, cy0, cx1, cy1 = _caixa_do_conteudo(im, topo, fim, f)
+    ms = [(m[0] * f, m[1] * f, m[2] * f, m[3] * f, m[4], m[5] if len(m) > 5 else 'e') for m in marcas]
+    for m in ms:  # as marcas (e o círculo do número) também entram no recorte
+        lado = m[5]
+        cx0 = min(cx0, m[0] - (RAIO * 2 + 8 if lado == 'e' else 8) * f)
+        cx1 = max(cx1, m[2] + (RAIO * 2 + 10 if lado == 'd' else 8) * f)
+        cy0 = min(cy0, m[1] - (RAIO * 2 + 18 if lado == 'a' else 8) * f)
+        cy1 = max(cy1, m[3] + (RAIO * 2 + 18 if lado == 'b' else 8) * f)
+    y0 = int(max(topo, cy0 - MARGEM * f))
+    y1 = int(min(fim, cy1 + MARGEM * f))
+    util = LARGURA_UTIL * f
+    if cx1 - cx0 <= util:
+        x0 = int(max(0, min(w - util, cx0)))
+        x1 = x0 + util
     else:
-        # a tela é mais larga que o recorte (a cabine, o Mailpit): reduz para caber
-        x0, x1 = max(0, cx0), min(w, cx1)
-        escala = LARGURA_UTIL / (x1 - x0)
+        x0, x1 = int(max(0, cx0)), int(min(w, cx1))
+    escala = LARGURA_UTIL * k / (x1 - x0)
     corte = im.crop((x0, y0, x1, y1))
-    if escala != 1.0:
-        corte = corte.resize((LARGURA_UTIL, round(corte.size[1] * escala)), Image.LANCZOS)
+    corte = corte.resize((LARGURA_UTIL * k, round(corte.size[1] * escala)), Image.LANCZOS)
     cw, ch = corte.size
-    saida = Image.new('RGB', (cw + 2 * MARGEM, ch + 2 * MARGEM), (255, 255, 255))
-    saida.paste(corte, (MARGEM, MARGEM))
+    mg = MARGEM * k
+    saida = Image.new('RGB', (cw + 2 * mg, ch + 2 * mg), (255, 255, 255))
+    saida.paste(corte, (mg, mg))
     d = ImageDraw.Draw(saida)
-    d.rectangle((MARGEM - 1, MARGEM - 1, MARGEM + cw, MARGEM + ch), outline=CINZA, width=2)
-    fonte = _fonte(17)
+    d.rectangle((mg - 1, mg - 1, mg + cw, mg + ch), outline=CINZA, width=2 * k)
+    fonte = _fonte(17 * k)
+    raio = RAIO * k
 
     def ponto(x, y):
-        return ((x - x0) * escala + MARGEM, (y - y0) * escala + MARGEM)
+        return ((x - x0) * escala + mg, (y - y0) * escala + mg)
 
-    for m in marcas:
-        n = m[4]
-        lado = _lado(m)
+    for m in ms:
+        lado = m[5]
         px0, py0 = ponto(m[0], m[1])
         px1, py1 = ponto(m[2], m[3])
-        d.rounded_rectangle((px0 - 4, py0 - 4, px1 + 4, py1 + 4), radius=8, outline=VERMELHO, width=3)
-        meio = min(py0 + RAIO + 2, (py0 + py1) / 2)
+        d.rounded_rectangle((px0 - 4 * k, py0 - 4 * k, px1 + 4 * k, py1 + 4 * k), radius=8 * k, outline=VERMELHO, width=3 * k)
+        meio = min(py0 + raio + 2 * k, (py0 + py1) / 2)
         if lado == 'e':
-            cx, cy = px0 - 4 - RAIO - 3, meio
+            cx, cy = px0 - 4 * k - raio - 3 * k, meio
         elif lado == 'd':
-            cx, cy = px1 + 4 + RAIO + 3, meio
+            cx, cy = px1 + 4 * k + raio + 3 * k, meio
         elif lado == 'b':
-            cx, cy = px0 + 4, py1 + 4 + RAIO + 3
+            cx, cy = px0 + 4 * k, py1 + 4 * k + raio + 3 * k
         else:
-            cx, cy = px0 + 4, py0 - 4 - RAIO - 3
-        d.ellipse((cx - RAIO, cy - RAIO, cx + RAIO, cy + RAIO), fill=VERMELHO, outline='white', width=2)
-        d.text((cx, cy), str(n), fill='white', font=fonte, anchor='mm')
+            cx, cy = px0 + 4 * k, py0 - 4 * k - raio - 3 * k
+        d.ellipse((cx - raio, cy - raio, cx + raio, cy + raio), fill=VERMELHO, outline='white', width=2 * k)
+        d.text((cx, cy), str(m[4]), fill='white', font=fonte, anchor='mm')
     return saida
 
 
-def escrever_legendas():
+def capa(bruta, fator, regiao):
+    """Recorte sem marcas, com margem larga de branco, no tamanho da captura (2x)."""
+    im = Image.open(bruta).convert('RGB')
+    f = fator
+    c = im.crop(tuple(int(v * f) for v in regiao))
+    m = MARGEM_CAPA * f
+    saida = Image.new('RGB', (c.size[0] + 2 * m, c.size[1] + 2 * m), (255, 255, 255))
+    saida.paste(c, (m, m))
+    return saida
+
+
+def _papel(rel):
+    p = rel.split('/')
+    return p[1] if len(p) > 3 and p[0] == 'pt-BR' else None
+
+
+def mapa_manuais():
+    """Para cada imagem final (caminho absoluto): os .md que a citam, em docs/pt-BR."""
+    import glob
+    import re
+    usos = {}
+    for md in sorted(glob.glob(os.path.join(RAIZ, 'docs', 'pt-BR', '**', '*.md'), recursive=True)):
+        for m in re.finditer(r'!\[[^\]]*\]\(([^)\s]+\.png)\)', open(md, encoding='utf-8').read()):
+            alvo = os.path.normpath(os.path.join(os.path.dirname(md), m.group(1)))
+            usos.setdefault(alvo, []).append(os.path.relpath(md, RAIZ))
+    return usos
+
+
+def escrever_legendas(caixas):
     """Põe (ou troca) a legenda "Na imagem: (1) ... (2) ..." sob cada imagem citada nos manuais."""
     import glob
     import re
@@ -273,7 +280,7 @@ def escrever_legendas():
                 continue
             alvo = os.path.normpath(os.path.join(os.path.dirname(md), m.group(1)))
             nome = por_destino.get(alvo)
-            if not nome or nome not in LEGENDAS or not MARCAS.get(nome):
+            if not nome or nome not in LEGENDAS or not (caixas.get(nome) or (0, []))[1]:
                 continue
             nova = '%s %s*' % (PREFIXO_LEGENDA, LEGENDAS[nome])
             if i + 1 < len(linhas) and linhas[i] == '' and linhas[i + 1].startswith(PREFIXO_LEGENDA):
@@ -290,28 +297,86 @@ def escrever_legendas():
     return alterados
 
 
+def confere_legendas(caixas, nomes):
+    """Cada captura com legenda tem de ter tantas marcas (em `caixas.json`) quantos itens "(n)" a legenda tem.
+
+    Falha também quando faltam marcas, quando as caixas de duas marcas são iguais (uma cobre a outra) ou quando os
+    números não vão de 1 até o fim."""
+    import re
+    erros = []
+    for n in nomes:
+        leg = LEGENDAS.get(n)
+        if not leg:
+            continue
+        itens = len(re.findall(r'\((\d+)\)', leg))
+        marcas = caixas.get(n, (2, []))[1]
+        if itens != len(marcas):
+            erros.append('%s: legenda com %d itens, %d marcas em caixas.json' % (n, itens, len(marcas)))
+        if [m[4] for m in marcas] != list(range(1, len(marcas) + 1)):
+            erros.append('%s: números das marcas fora de ordem' % n)
+        caixas_iguais = [tuple(m[:4]) for m in marcas]
+        if len(set(caixas_iguais)) != len(caixas_iguais):
+            erros.append('%s: duas marcas com a mesma caixa' % n)
+    return erros
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('entrada', help='pasta com as capturas brutas')
+    ap.add_argument('entrada', help='pasta com as capturas brutas e o caixas.json')
+    ap.add_argument('--conjunto', choices=['manuais', 'pdf', 'capa', 'todos'], default='todos')
     ap.add_argument('--so', action='append', help='refaz só esta captura (pode repetir)')
-    ap.add_argument('--saida', help='grava aqui, com o nome da captura, em vez de nas pastas de docs/')
+    ap.add_argument('--pdf-saida', default=PDF_SAIDA, help='pasta do conjunto do PDF (padrão: %(default)s)')
     ap.add_argument('--legendas', action='store_true', help='também escreve as legendas nos manuais (docs/**/*.md)')
     a = ap.parse_args()
+    caixas = carregar_caixas(a.entrada)
     nomes = a.so or sorted(DESTINOS)
     faltam = [n for n in nomes if not os.path.exists(os.path.join(a.entrada, n))]
     if faltam:
         sys.exit('faltam capturas em %s: %s' % (a.entrada, ', '.join(faltam)))
-    for n in nomes:
-        img = processar(os.path.join(a.entrada, n), MARCAS.get(n, []))
-        if a.saida:
-            os.makedirs(a.saida, exist_ok=True)
-            img.save(os.path.join(a.saida, n), optimize=True)
-        else:
+    erros = confere_legendas(caixas, nomes)
+    if erros:
+        sys.exit('legendas e marcas não batem:\n  ' + '\n  '.join(erros))
+    fim = {}
+    if a.conjunto in ('manuais', 'todos'):
+        for n in nomes:
+            fator, marcas = caixas.get(n, (2, []))
+            img = processar(os.path.join(a.entrada, n), fator, marcas)
             for rel in DESTINOS[n]:
                 img.save(os.path.join(RAIZ, 'docs', rel), optimize=True)
-        print('%-30s -> %dx%d' % (n, img.size[0], img.size[1]))
+            print('manual %-34s -> %dx%d' % (n, img.size[0], img.size[1]))
+    if a.conjunto in ('pdf', 'todos'):
+        usos = mapa_manuais()
+        itens = {}
+        for n in nomes:
+            fator, marcas = caixas.get(n, (2, []))
+            img = processar(os.path.join(a.entrada, n), fator, marcas, k=2)
+            dests = DESTINOS[n]
+            papeis = [_papel(r) for r in dests if _papel(r)] or ['gestor']
+            for papel in dict.fromkeys(papeis):
+                rel = next((r for r in dests if _papel(r) == papel), dests[0])
+                pasta = os.path.join(a.pdf_saida, papel)
+                os.makedirs(pasta, exist_ok=True)
+                img.save(os.path.join(pasta, os.path.basename(rel)), optimize=True)
+                mds = usos.get(os.path.normpath(os.path.join(RAIZ, 'docs', rel)), [])
+                itens.setdefault(papel, []).append((os.path.basename(rel), mds, LEGENDAS.get(n) if marcas else ''))
+            print('pdf    %-34s -> %dx%d' % (n, img.size[0], img.size[1]))
+        for papel, lista in itens.items():
+            with open(os.path.join(a.pdf_saida, papel, 'lista.md'), 'w', encoding='utf-8') as fh:
+                fh.write('# Imagens do manual %s para o PDF\n\nCada imagem tem o dobro da largura do manual (%d px) e as marcas numeradas.\n\n'
+                         % (papel, LARGURA_UTIL * 2 + 2 * MARGEM * 2))
+                for arq, mds, leg in sorted(lista):
+                    fh.write('- `%s`\n  - Manual: %s\n  - Legenda: %s\n' % (
+                        arq, ', '.join('`%s`' % m for m in mds) or '(nenhum manual cita esta imagem)', leg or '(sem marcas)'))
+    if a.conjunto in ('capa', 'todos'):
+        pasta = os.path.join(RAIZ, 'docs', 'images', 'capa')
+        os.makedirs(pasta, exist_ok=True)
+        for n, (saida, regiao) in CAPA.items():
+            fator = caixas.get(n, (2, []))[0]
+            img = capa(os.path.join(a.entrada, n), fator, regiao)
+            img.save(os.path.join(pasta, saida), optimize=True)
+            print('capa   %-34s -> %dx%d' % (saida, img.size[0], img.size[1]))
     if a.legendas:
-        escrever_legendas()
+        escrever_legendas(caixas)
 
 
 if __name__ == '__main__':

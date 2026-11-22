@@ -18,10 +18,10 @@ Clique em **eleitores e cédulas**. Primeiro escolha quem pode votar. **Isso nã
 Clique em **enviar eleitores em lote** e envie um arquivo CSV, com um eleitor por linha. A maioria das eleições usa senhas do Helios:
 
 ```
-password,joao,joao@exemplo.org,João da Silva
-password,jose,jose@exemplo.org,José dos Santos
-password,ana,ana@exemplo.org,Ana Maria Souza
-password,maria,maria@exemplo.org,Maria José Pereira
+password,joao,joao@exemplo.br,João da Silva
+password,jose,jose@exemplo.br,José dos Santos
+password,ana,ana@exemplo.br,Ana Maria Souza
+password,maria,maria@exemplo.br,Maria José Pereira
 ```
 
 Cada linha tem quatro campos, separados por vírgula:
@@ -30,7 +30,7 @@ Cada linha tem quatro campos, separados por vírgula:
 |---|---|---|
 | Tipo | `password` | `password` usa uma senha do Helios. Outros tipos usam uma conta externa, como `github` ou `ldap` |
 | **ID do eleitor** | `joao` | O nome de usuário que você escolhe. Não pode se repetir |
-| E-mail | `joao@exemplo.org` | Para onde vão o link e a senha |
+| E-mail | `joao@exemplo.br` | Para onde vão o link e a senha |
 | Nome | `João da Silva` | Como o eleitor aparece na lista |
 
 O Helios cria uma senha para cada eleitor `password` e a envia no e-mail (passo 4 deste manual).
@@ -46,6 +46,10 @@ Depois de enviar, confira a prévia e clique em **Sim, pode seguir**.
 ![Conferindo o envio](imagens/voters-confirm.png)
 
 *Na imagem: (1) As primeiras linhas do arquivo enviado. (2) **Sim, pode seguir**.*
+
+Quando o Helios termina de ler o arquivo, ele avisa você por e-mail:
+
+![E-mail de arquivo de eleitores processado](imagens/email-eleitores-processados.png)
 
 ## 3. Acompanhar a lista
 

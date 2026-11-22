@@ -1,22 +1,60 @@
 """Apoio para refazer as imagens do manual: Chrome por CDP (porta 9222, aba nova em contexto isolado). Veja o LEIAME.md."""
-import base64, json, os, re, time, urllib.request
+import base64, json, os, re, sys, time, urllib.request
 from urllib.parse import urlencode
 
 import websocket
 
-B = 'https://localhost:8443'
+B = 'https://votacao.exemplo.br'   # o nome só existe pelo proxy_exemplo.py, que leva tudo à instância local
 CDP = 'http://127.0.0.1:9222'
-OUT = os.environ.get('OUT_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'docs', 'images', 'manual', 'pt-BR')
+PROXY = os.environ.get('PROXY', 'http://127.0.0.1:3128')
+MP = 'http://127.0.0.1:8025'       # API do Mailpit: não aparece em imagem, pode ser o endereço local
+FATOR = 2                          # deviceScaleFactor das capturas
+OUT = os.environ.get('OUT_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'saida', 'brutas')  # fora do git
+os.makedirs(OUT, exist_ok=True)
+_testado = False
+
+
+def _contexto(br, proxy=True):
+    p = {'disposeOnDetach': True}
+    if proxy:
+        p.update({'proxyServer': PROXY, 'proxyBypassList': '<-loopback>'})
+    return p
+
+
+def teste_proxy():
+    """Aborta tudo se o Chrome não estiver passando pelo proxy: votacao.exemplo.br chega à nossa instância e
+    exemplo.br e example.com são recusados."""
+    global _testado
+    if _testado:
+        return
+    _testado = True
+    a = Aba(testar=False)
+    try:
+        r = {}
+        for url in ('https://votacao.exemplo.br/', 'https://exemplo.br/', 'https://example.com/'):
+            e = a.cmd('Page.navigate', {'url': url}).get('errorText')
+            a.esperar_carregar(8)
+            r[url] = (e, a.js('document.title'), a.js('location.href'))
+            print('teste proxy', url, '->', r[url], flush=True)
+        ok = (r['https://votacao.exemplo.br/'][0] is None and 'Helios' in r['https://votacao.exemplo.br/'][1]
+              and r['https://exemplo.br/'][0] and r['https://example.com/'][0])
+        if not ok:
+            sys.exit('TESTE DO PROXY FALHOU: não capturo nada. Veja tools/imagens_manual/LEIAME.md')
+        print('teste proxy: OK', flush=True)
+    finally:
+        a.fechar()
 
 
 class Aba:
-    def __init__(self):
+    def __init__(self, testar=True):
+        if testar:
+            teste_proxy()
         v = json.load(urllib.request.urlopen(CDP + '/json/version'))
         self.br = websocket.create_connection(v['webSocketDebuggerUrl'], timeout=90, suppress_origin=True)
         self._id = 0
         self.log = []
         self.dialogos = []
-        r = self._br('Target.createBrowserContext', {'disposeOnDetach': True})
+        r = self._br('Target.createBrowserContext', _contexto(self.br))
         self.ctx = r['browserContextId']
         r = self._br('Target.createTarget', {'url': 'about:blank', 'browserContextId': self.ctx})
         r = self._br('Target.attachToTarget', {'targetId': r['targetId'], 'flatten': True})
@@ -119,14 +157,16 @@ def post(a, pagina, caminho, dados=None):
 
 
 def senhas(short):
-    d = json.load(urllib.request.urlopen('http://localhost:8025/api/v1/messages?limit=200'))
+    d = json.load(urllib.request.urlopen(MP + '/api/v1/messages?limit=200'))
     r = {}
     for m in d['messages']:
-        t = json.load(urllib.request.urlopen('http://localhost:8025/api/v1/message/' + m['ID']))['Text']
+        t = json.load(urllib.request.urlopen(MP + '/api/v1/message/' + m['ID']))['Text']
         l = re.search(r'ID do eleitor: (\S+)\s+Sua senha: (\S+)', t)
         e = re.search(r'/e/([^/]+)/vote', t)
         if l and e and e.group(1) == short:
             r.setdefault(l.group(1), l.group(2))
+    if not r:
+        sys.exit('nenhuma senha achada no Mailpit para %s: confira o nome curto e se os e-mails chegaram' % short)
     return r
 
 
@@ -140,11 +180,50 @@ def alice(login='alice'):
 
 
 def tamanho(a, w, h):
-    a.cmd('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': 1, 'mobile': False})
+    a.cmd('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': FATOR, 'mobile': False})
     time.sleep(0.4)
 
 
-def foto(a, nome, w=1085, h=805, cheia=False):
+_JS_CAIXA = """(()=>{
+ const B=r=>[Math.round(r.left+scrollX),Math.round(r.top+scrollY),Math.round(r.right+scrollX),Math.round(r.bottom+scrollY)];
+ const tipo=%s, v=%s, n=%d;
+ const pega=l=>n<0?l[l.length+n]:l[n];
+ if(tipo=='ctl'){const t=v.toLowerCase();const e=pega([...document.querySelectorAll('input,button,a')].filter(x=>x.offsetParent&&((x.value||x.textContent||'').trim().toLowerCase().startsWith(t))));return e?B(e.getBoundingClientRect()):null}
+ if(tipo=='btn'){const t=v.toLowerCase();const e=pega([...document.querySelectorAll('input,button,a')].filter(x=>x.offsetParent&&((x.value||x.textContent||'').toLowerCase().includes(t))));return e?B(e.getBoundingClientRect()):null}
+ if(tipo=='blk'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(t.textContent.includes(v)&&t.parentElement.getClientRects().length){const e=t.parentElement.closest('p,div,li,td');return B(e.getBoundingClientRect())}}return null}
+ if(tipo=='sel'){const e=pega([...document.querySelectorAll(v)].filter(x=>x.offsetParent));return e?B(e.getBoundingClientRect()):null}
+ if(tipo=='txt'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let k=0,t;while(t=w.nextNode()){const i=t.textContent.indexOf(v);if(i>=0&&t.parentElement.getClientRects().length){if(k++<n)continue;const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+v.length);return B(r.getBoundingClientRect())}}return null}
+ return null})()"""
+
+
+def _caixa(a, tipo, valor, n=0):
+    if tipo == 'uni':  # união das caixas de várias partes: valor = [(tipo, valor), ...]
+        cs = [_caixa(a, x[0], x[1], x[3] if len(x) > 3 else 0) for x in valor]
+        if any(c is None for c in cs):
+            return None
+        return [min(c[0] for c in cs), min(c[1] for c in cs), max(c[2] for c in cs), max(c[3] for c in cs)]
+    return a.js(_JS_CAIXA % (json.dumps(tipo), json.dumps(valor), n))
+
+
+def medir(a, itens):
+    """Mede, em pixels da página, as caixas que o `anotar.py` marca na imagem.
+
+    Cada item é (tipo, valor, lado, n): tipo 'ctl' (botão, link ou campo que começa com o texto), 'sel' (seletor CSS),
+    'txt' (trecho de texto) ou 'uni' (união de várias partes); lado é onde fica o círculo ('e', 'a', 'b' ou 'd');
+    n escolhe a ocorrência (0 é a primeira, -1 é a última). Devolve [[x0, y0, x1, y1, número, lado], ...]."""
+    marcas = []
+    for i, it in enumerate(itens, 1):
+        tipo, valor = it[0], it[1]
+        lado = it[2] if len(it) > 2 else 'e'
+        n = it[3] if len(it) > 3 else 0
+        c = _caixa(a, tipo, valor, n)
+        if c is None:
+            raise RuntimeError('não achei a caixa %d: %r' % (i, it[:2]))
+        marcas.append(c + [i, lado])
+    return marcas
+
+
+def foto(a, nome, w=1085, h=805, cheia=False, caixas=None):
     a.cmd('Emulation.setScrollbarsHidden', {'hidden': True})
     tamanho(a, w, h)
     if cheia:
@@ -154,6 +233,16 @@ def foto(a, nome, w=1085, h=805, cheia=False):
         alt2 = a.js('Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)')
         if alt2 > max(h, alt):
             tamanho(a, w, alt2)
+    if caixas is None:
+        from marcas import CAIXAS
+        caixas = CAIXAS.get(nome)
+    if caixas:
+        marcas = medir(a, caixas)
+        arq = f'{OUT}/caixas.json'
+        todas = json.load(open(arq)) if os.path.exists(arq) else {}
+        todas[nome + '.png'] = {'fator': FATOR, 'marcas': marcas}
+        json.dump(todas, open(arq, 'w'), ensure_ascii=False, indent=1)
+        print('caixas', nome, marcas, flush=True)
     d = a.cmd('Page.captureScreenshot', {'format': 'png'})['data']
     open(f'{OUT}/{nome}.png', 'wb').write(base64.b64decode(d))
     a.cmd('Emulation.setScrollbarsHidden', {'hidden': False})

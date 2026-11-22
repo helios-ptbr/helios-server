@@ -1,73 +1,87 @@
 # Imagens do manual
 
-Scripts que refazem as imagens de `docs/images/manual/pt-BR/` com a eleição de exemplo do manual
-("Eleição do Clube de Leitura 2026"). Não fazem parte do Helios nem dos testes.
+Scripts que refazem as imagens dos manuais com a eleição de exemplo ("Eleição do Clube de Leitura", nome curto
+`clube-leitura`, endereço `votacao.exemplo.br`). Não fazem parte do Helios nem dos testes.
 
-## O que precisa
-- Instância Docker no ar com `DEBUG=1`, `AUTH_ENABLED_SYSTEMS=password` e
-  `WELCOME_MESSAGE=Bem-vindo ao Helios, eleições online seguras.` no `.env` (portas 8443 e 8025 do Mailpit).
-- Chrome aberto com `--remote-debugging-port=9222`. Os scripts abrem só abas novas, em contexto isolado.
-- `pip install websocket-client`.
-- As contas de quem administra, criadas com o comando `criar_administrador` (senha `alice-senha-1` nos scripts, é de teste):
+Saem **três conjuntos** da mesma rodada de capturas:
 
-```
-for u in "francisca@exemplo.org|Francisca" "francisca-inicio@exemplo.org|Francisca" "luiz@exemplo.org|Luiz"; do
-  docker compose exec -T -e HELIOS_SENHA='alice-senha-1' web python manage.py criar_administrador "${u%%|*}" --nome "${u##*|}"
-done
-```
-- Se já existir uma eleição `clube-leitura-2026`, troque o nome curto dela antes (o Helios não repete).
+| Conjunto | Onde fica | O que é |
+|---|---|---|
+| manuais | `docs/images/manual/pt-BR/` e `docs/pt-BR/<papel>/imagens/` | 1013 px de largura, marcas numeradas |
+| PDF | `tools/imagens_manual/saida/pdf/<papel>/` (ou a pasta de `--pdf-saida` / da variável `PDF_SAIDA`), com `lista.md` | o dobro da largura (2x), com marcas |
+| capa | `docs/images/capa/` e `docs/images/capa.png` | sem marcas, com margem larga |
 
-## Ordem
-Rode da pasta `tools/imagens_manual`:
+## Nada sai do computador
 
-1. `python3 passo1.py`: página inicial, nova eleição, questões, eleitores, apuradores e administradores.
-2. `python3 passo2.py`: cada pessoa dos apuradores gera a chave e envia a chave pública (guarda as chaves secretas em `chaves_secretas.json`, que **não** deve ir para o git).
-3. `python3 passo3.py`: congela, envia o e-mail e vota na cabine com os quatro eleitores.
-4. `python3 passo4.py`: apuração, decifragem pelos apuradores, resultado e páginas públicas.
+O Chrome usa o nome `votacao.exemplo.br`, que **não** vale na internet. O `proxy_exemplo.py` aceita só `*.exemplo.br`
+(em qualquer porta) e leva tudo para `127.0.0.1:8443`, a instância de teste. O resto ele recusa. O `h.py` abre cada aba
+num contexto isolado do Chrome, com esse proxy, e, **antes de qualquer login**, faz um teste que aborta tudo se falhar:
+`https://votacao.exemplo.br/` tem de chegar à instância, e `https://exemplo.br/` e `https://example.com/` têm de ser
+recusados. Sem o proxy no ar, nada é capturado.
 
-Cada passo leva de 1 a 2 minutos. Os arquivos `manual.json`, `trustees.json`, `links_apuradores.json`, `senhas.json` e
-`chaves_secretas.json` ficam na pasta de onde você rodar (não os versione).
+## Como refazer tudo
 
-Os textos que os scripts clicam ("Adicionar a questão", "Próximo", "Congelar", "Enviar") são os da interface em pt-BR.
-Se um deles mudar, o script para com um erro.
+1. **Instância.** Num worktree limpo do repositório:
+   ```
+   ./docker/gerar-env.sh imgs votacao.exemplo.br 8443 8080
+   ```
+   Edite o `.env` (com o nano): `URL_HOST=https://votacao.exemplo.br` (sem porta), `DEBUG=1`, `EMAIL_HOST=mailpit`,
+   `EMAIL_PORT=1025`, `AUTH_ENABLED_SYSTEMS=password` e `WELCOME_MESSAGE=Bem-vindo ao Helios, eleições online seguras.`
+   O remetente e o e-mail de ajuda já vêm `@exemplo.br`. Não ponha chave de envio de e-mail (nenhum Mailgun, SES ou AWS).
+   Suba com banco vazio (`docker compose --profile dev down -v` antes):
+   ```
+   docker compose --profile dev up -d --build
+   ```
+2. **Contas de quem administra** (senha `alice-senha-1`, de teste):
+   ```
+   for u in "francisca@exemplo.br|Francisca" "francisca-inicio@exemplo.br|Francisca" "luiz@exemplo.br|Luiz"; do
+     docker compose exec -T -e HELIOS_SENHA='alice-senha-1' web python manage.py criar_administrador "${u%%|*}" --nome "${u##*|}"
+   done
+   ```
+3. **Chrome de testes** na porta 9222, por exemplo
+   `chromium --headless=new --remote-debugging-port=9222 --remote-allow-origins='*' --user-data-dir=$HOME/chrome-teste --ignore-certificate-errors --hide-scrollbars about:blank`.
+   Os scripts abrem só abas novas, em contexto isolado. Precisam de `websocket-client` e `pillow`. Sem instalar nada no sistema, rode cada script com o `uv`:
+   `uv run --no-project --with websocket-client --with pillow python tools/imagens_manual/passo1.py`
+   (testado assim; precisa de acesso ao PyPI. Sem rede de pacotes, instale os dois num ambiente virtual seu.)
+4. **Proxy**, em outro terminal: `python3 tools/imagens_manual/proxy_exemplo.py` (escuta em `127.0.0.1:3128`).
+5. **Passos**, da pasta onde ficam os arquivos de trabalho (`manual.json`, `trustees.json`, `links_apuradores.json`,
+   `senhas.json`, `chaves_secretas.json`, `trail.json`: não os versione), com `PYTHONPATH` na pasta dos scripts.
+   As capturas brutas e o `caixas.json` vão para `OUT_DIR` (padrão: `tools/imagens_manual/saida/brutas`, fora do git).
+   O `passo7.py` (teste de CSV grande, `python3 passo7.py N`) usa `INSTANCIA_DIR`, a pasta do `docker compose` da instância (padrão: a raiz do repositório):
+   1. `passo1.py`: página inicial, nova eleição, questões, eleitores, apuradores e administradores.
+   2. `passo2.py`: cada apurador gera a chave e envia a chave pública (chaves secretas em `chaves_secretas.json`).
+   3. `passo3.py`: congela, envia o e-mail, anula e audita uma cédula e vota na cabine com os quatro eleitores.
+   4. `passo4.py`: apuração, decifragem, resultado (com aviso por e-mail) e páginas públicas.
+   5. `passo6.py`: cédulas auditadas e verificador de cédula única.
+   6. `passo5.py`: cartões dos e-mails (montados da API do Mailpit) e o verificador da eleição inteira.
+   (`passo7.py` é o teste de CSV grande, não entra nas imagens.)
+   Os textos que os scripts clicam são os da interface em pt-BR. Se um mudar, o script para com erro.
+6. **Recorte e marcas**, da raiz do repositório:
+   ```
+   python3 tools/imagens_manual/anotar.py PASTA_DAS_BRUTAS --legendas [--pdf-saida PASTA]
+   ```
+   Gera os três conjuntos (`--conjunto manuais|pdf|capa` escolhe um; `--so freeze.png` refaz uma captura).
+   `--legendas` escreve sob cada imagem dos manuais a linha "Na imagem: (1) ... (2) ...", a partir de `LEGENDAS`.
+7. **Capa**: `python3 tools/imagens_manual/capa.py` monta `docs/images/capa.png` com as capturas de `docs/images/capa/`.
+8. Pare o proxy e apague a instância: `docker compose --profile dev down -v`.
 
-## Capturas dos manuais por papel (`docs/pt-BR/<papel>/imagens/`)
+## Como as marcas são achadas
 
-Rode depois dos passos 1 a 4, com `OUT_DIR=/caminho/da/pasta` para escolher onde as imagens caem (sem isso, elas vão para
-`docs/images/manual/pt-BR/`). Depois, copie cada imagem para a pasta do papel e use o Pillow para recortar a
-`verificador-eleicao.png` (a página é longa).
+Não há coordenadas fixas. Cada captura tem, em `marcas.py`, a lista dos elementos que a legenda cita. O `h.foto` mede
+cada um na própria página (em pixels CSS) e grava `caixas.json` ao lado da captura. O `anotar.py` multiplica pelo fator
+(2) e desenha as marcas **depois** de reduzir a imagem, para não borrar. A legenda de `LEGENDAS` tem de ter o mesmo número
+de itens que a lista de `marcas.py`: o `anotar.py` para se não bater.
 
-5. `python3 passo5.py`: e-mails no Mailpit em tema claro (`mp-theme=light`) e o verificador da eleição inteira.
-6. `python3 passo6a.py`, `passo6b.py` e `passo6c.py`: uma eleição de demonstração (`clube-demo`) com um apurador, para as
-   telas de gerar a chave, de auditoria na cabine (anular e auditar, publicar), de cédulas auditadas, do verificador de
-   cédula única e da decifragem. O `demo.json` e o `trail.json` guardam a chave secreta de teste e a cédula auditada: não os versione.
+Tipos de item em `marcas.py`: `ctl` (botão, link ou campo que **começa** com o texto), `btn` (que **contém** o texto),
+`sel` (seletor CSS), `txt` (trecho de texto), `blk` (bloco que contém o texto) e `uni` (união de vários). O quarto valor
+escolhe a ocorrência (`-1` é a última).
 
-## Recorte e marcas numeradas (`anotar.py`)
+## E-mails
 
-Os passos acima geram **capturas brutas** (a tela inteira, com menu e rodapé). As imagens que entram nos manuais são
-as capturas já recortadas, com todas na mesma largura (1013 px) e com círculos numerados nos elementos que o texto cita.
-Quem faz isso é o `anotar.py`.
+Em vez da tela do Mailpit, o `passo5.py` monta um cartão em português (De, Para, Cc e Responder para, quando houver,
+Assunto e texto) com a API do Mailpit (`127.0.0.1:8025`, que não aparece nas imagens) e o fotografa no Chrome.
+Os e-mails cobertos estão na lista `EMAILS` do `passo5.py`.
 
-Junte as 33 capturas brutas em uma pasta (os nomes são os das chaves de `DESTINOS` no `anotar.py`, por exemplo
-`freeze.png`, `booth-review.png`, `email-eleitor.png`) e rode, da raiz do repositório:
+## Datas e nomes
 
-```
-python3 tools/imagens_manual/anotar.py PASTA_DAS_CAPTURAS_BRUTAS --legendas
-```
-
-- Ele grava cada imagem nos dois lugares em que ela aparece (`docs/images/manual/pt-BR/` e `docs/pt-BR/<papel>/imagens/`).
-- `--so freeze.png` refaz só uma. `--saida PASTA` grava fora do repositório, para conferir antes.
-- `--legendas` escreve, sob cada imagem dos manuais, a linha "Na imagem: (1) ... (2) ...", a partir de `LEGENDAS`.
-- As caixas das marcas (`MARCAS`) estão em pixels da captura bruta. Se uma tela mudar de lugar, ajuste a caixa,
-  confira com `--saida` e rode de novo. O `anotar.py` precisa do Pillow (`pip install pillow`).
-- Ao mudar uma marca, mude também a legenda dela em `LEGENDAS`: o número de itens deve ser o mesmo.
-- As capturas brutas não vão para o git (os `passo*.py` as refazem).
-
-## Capa do README (`capa.py`)
-
-A imagem do topo do `README.md` (`docs/images/capa.png`) tem a logo do Helios e duas capturas **sem marcas**: a cabine
-(`booth-question.png`) e o resultado público (`results-public.png`). Para refazer:
-
-```
-python3 tools/imagens_manual/capa.py PASTA_DAS_CAPTURAS_BRUTAS
-```
+A eleição não leva ano no nome. Mantenha assim, e use `exemplo.br` nos endereços de exemplo.
